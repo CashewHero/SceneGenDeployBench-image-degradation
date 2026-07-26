@@ -1,0 +1,27 @@
+{
+  "contract_version": 1,
+  "job": {
+    "job_id": "smoke-image-degradation-job-1",
+    "batch_id": "smoke-image-degradation-batch-1",
+    "job_type": "generation",
+    "primary_sample": "sample-1",
+    "source_job_id": null,
+    "attempt": 1,
+    "timeout_seconds": 300,
+    "parameters": {
+      "degradation": "gaussian_blur",
+      "id": "blur_2",
+      "sigma_px": 2.0
+    }
+  },
+  "inputs": {
+    "data": {
+      "sample-1": {
+        "image": "/data/datasets/smoke/image.ppm"
+      }
+    }
+  },
+  "runtime": {
+    "output_dir": "/data/output/image_degradation@0.1.0/smoke-dataset/sample-1"
+  }
+}
