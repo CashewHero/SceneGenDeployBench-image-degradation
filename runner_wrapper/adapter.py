@@ -349,15 +349,15 @@ def _write_metrics_file(path: Path, payload: dict[str, Any]) -> None:
 
 def run_job(job_request: dict[str, Any]) -> dict[str, Any]:
     started_at = time.time()
-    output_root = Path(job_request["runtime"]["output_dir"])
-    output_root.mkdir(parents=True, exist_ok=True)
+    workspace_root = Path(job_request["runtime"]["workspace_dir"])
+    workspace_root.mkdir(parents=True, exist_ok=True)
     variant = _request_variant_key(job_request)
     log_name = f"runner-{variant}.log"
-    with tee_job_output(output_root / log_name):
+    with tee_job_output(workspace_root / log_name):
         return _run_job_logged(
             job_request,
             started_at,
-            output_root,
+            workspace_root,
             variant,
             log_name,
         )
@@ -366,12 +366,12 @@ def run_job(job_request: dict[str, Any]) -> dict[str, Any]:
 def _run_job_logged(
     job_request: dict[str, Any],
     started_at: float,
-    output_root: Path,
+    workspace_root: Path,
     variant: str,
     log_name: str,
 ) -> dict[str, Any]:
     metrics_name = f"metrics-{variant}.json"
-    metrics_path = output_root / metrics_name
+    metrics_path = workspace_root / metrics_name
     monitor: ResourceMonitor | None = None
     inputs: dict[str, dict[str, dict[str, Any]]] = {}
     parameters: dict[str, Any] = {}
@@ -403,7 +403,7 @@ def _run_job_logged(
 
         monitor = ResourceMonitor(
             sample_data={f"data.{primary_sample}.image": str(input_path)},
-            output_dir=output_root,
+            output_dir=workspace_root,
         )
         monitor.start()
         logger.info(
@@ -423,7 +423,7 @@ def _run_job_logged(
             metadata=job.get("primary_sample_metadata"),
         )
         image_name = f"{_safe_name(primary_sample, 'sample')}-{variant}.png"
-        image_path = output_root / image_name
+        image_path = workspace_root / image_name
         result_image.save(image_path, format="PNG", compress_level=6)
         output_files = {primary_sample: {"image": image_path.name}}
 
