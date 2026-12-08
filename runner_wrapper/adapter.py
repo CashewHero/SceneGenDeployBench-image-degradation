@@ -13,6 +13,7 @@ import time
 import traceback
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
@@ -46,21 +47,21 @@ def _safe_name(value: Any, fallback: str) -> str:
     return name or fallback
 
 
-def _variant_key(degradation: dict[str, Any]) -> str:
+def _variant_key(degradation: dict[str, Any], job_id: str) -> str:
     encoded = json.dumps(
-        degradation,
+        [job_id, degradation],
         sort_keys=True,
         separators=(",", ":"),
         allow_nan=False,
     ).encode("utf-8")
-    digest = hashlib.sha256(encoded).hexdigest()[:10]
+    digest = hashlib.sha256(encoded).hexdigest()[:16]
     return f"{degradation['degradation']}-{digest}"
 
 
 def _request_variant_key(job_request: dict[str, Any]) -> str:
     job = job_request.get("job")
-    if not isinstance(job, dict):
-        return "invalid"
+    job = job if isinstance(job, dict) else {}
+    job_id = str(job.get("job_id") or uuid4().hex)
     try:
         degradation = _degradation(job.get("parameters") or {})
         if (
@@ -70,9 +71,9 @@ def _request_variant_key(job_request: dict[str, Any]) -> str:
             degradation["wrap_horizontal"] = _is_equirectangular(
                 job.get("primary_sample_metadata")
             )
-        return _variant_key(degradation)
+        return _variant_key(degradation, job_id)
     except Exception:
-        return "invalid"
+        return f"invalid-{hashlib.sha256(job_id.encode()).hexdigest()[:16]}"
 
 
 def _normalize_inputs(raw_inputs: Any) -> dict[str, dict[str, dict[str, Any]]]:
